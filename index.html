@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <video id="video" width="640" height="480" autoplay style="display:none;"></video>
+    <img id="output" width="640" height="480" />
+    <script>
+        const video = document.getElementById('video');
+        const output = document.getElementById('output');
+        const ws = new WebSocket('ws://localhost:8000/mobility/stream');
+
+        navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+            video.srcObject = stream;
+        });
+
+        ws.onopen = () => {
+            setInterval(() => {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+                ws.send(JSON.stringify({ frame: canvas.toDataURL('image/jpeg', 0.5) }));
+            }, 100); // 10 FPS
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            output.src = data.annotated_frame;
+            console.log(data.navigation_guidance);
+        };
+    </script>
+</body>
+</html>
