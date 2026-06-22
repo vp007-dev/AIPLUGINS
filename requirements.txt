@@ -8,8 +8,6 @@ supervision
 paddleocr
 paddlepaddle
 pyttsx3
-transformers
-torch
-torchvision
 pillow
 websockets
+python-dotenv

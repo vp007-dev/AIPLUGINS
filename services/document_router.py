@@ -10,29 +10,19 @@ ROUTES = {
     "table_document": extract_table,
     "application_form": extract_form,
     "medical_record": extract_form,
-    
-    
     "letter": classify_document,
     "workflow": extract_workflow,
     "math_document": extract_formula,
-    "other": classify_document
-    
+    "other": classify_document,
 }
+
 
 def process_document(image_url):
 
-    classification = classify_document(
-        image_url
-    )
+    classification = classify_document(image_url)
 
-    doc_type = classification.get(
-        "document_type",
-        "other"
-    )
+    doc_type = classification.get("document_type", "other")
 
-    handler = ROUTES.get(
-        doc_type,
-        classify_document
-    )
+    handler = ROUTES.get(doc_type, classify_document)
 
     return handler(image_url)

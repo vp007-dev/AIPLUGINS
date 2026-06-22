@@ -5,13 +5,12 @@ import json
 
 load_dotenv()
 
-client = InferenceClient(
-    api_key=os.getenv("HF_TOKEN")
-)
+client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
+
 
 def analyze_navigation_scene(image_path: str, risk_level: str):
     """
-    Generates a complete understanding of the surrounding environment 
+    Generates a complete understanding of the surrounding environment
     and provides navigation guidance based on the image and risk level.
     """
     prompt = f"""
@@ -31,31 +30,26 @@ Return the result strictly as a valid JSON object with the keys:
                 {
                     "role": "user",
                     "content": [
-                        {
-                            "type": "text",
-                            "text": prompt
-                        },
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": image_path
-                            }
-                        }
-                    ]
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": image_path}},
+                    ],
                 }
             ],
-            max_tokens=1024
+            max_tokens=1024,
         )
 
         content = result.choices[0].message.content
-        
+
         if "```json" in content:
             content = content.split("```json")[1].split("```")[0].strip()
         elif "```" in content:
             content = content.split("```")[1].split("```")[0].strip()
-            
+
         data = json.loads(content)
         return data.get("scene_description", ""), data.get("navigation_guidance", "")
     except Exception as e:
-        
-        return "An environment is visible.", {"direction": "Stop", "reason": "System processing error"}
+
+        return "An environment is visible.", {
+            "direction": "Stop",
+            "reason": "System processing error",
+        }

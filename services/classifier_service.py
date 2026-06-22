@@ -5,9 +5,8 @@ import json
 
 load_dotenv()
 
-client = InferenceClient(
-    api_key=os.getenv("HF_TOKEN")
-)
+client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
+
 
 def classify_document(image_url):
 
@@ -43,22 +42,14 @@ Return ONLY JSON in this format:
         model="Qwen/Qwen3-VL-8B-Instruct:novita",
         messages=[
             {
-                "role":"user",
-                "content":[
-                    {
-                        "type":"text",
-                        "text":prompt
-                    },
-                    {
-                        "type":"image_url",
-                        "image_url":{
-                            "url":image_url
-                        }
-                    }
-                ]
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": image_url}},
+                ],
             }
         ],
-        max_tokens=4096
+        max_tokens=4096,
     )
 
     result = response.choices[0].message.content
@@ -66,6 +57,4 @@ Return ONLY JSON in this format:
     try:
         return json.loads(result)
     except:
-        return {
-            "raw_response": result
-        }
+        return {"raw_response": result}

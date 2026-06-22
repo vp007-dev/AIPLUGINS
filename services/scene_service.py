@@ -5,9 +5,8 @@ import json
 
 load_dotenv()
 
-client = InferenceClient(
-    api_key=os.getenv("HF_TOKEN")
-)
+client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
+
 
 def describe_scene(image_path):
     prompt = """
@@ -29,31 +28,23 @@ Return the result strictly as a valid JSON object with the keys:
             {
                 "role": "user",
                 "content": [
-                    {
-                        "type": "text",
-                        "text": prompt
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": image_path
-                        }
-                    }
-                ]
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": image_path}},
+                ],
             }
         ],
-        max_tokens=2048
+        max_tokens=2048,
     )
 
     content = result.choices[0].message.content
     try:
-        
+
         if "```json" in content:
             content = content.split("```json")[1].split("```")[0].strip()
         elif "```" in content:
             content = content.split("```")[1].split("```")[0].strip()
-        
+
         return json.loads(content)
     except Exception as e:
-        
+
         return {"raw_description": content}

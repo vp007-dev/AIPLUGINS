@@ -5,9 +5,8 @@ import json
 
 load_dotenv()
 
-client = InferenceClient(
-    api_key=os.getenv("HF_TOKEN")
-)
+client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
+
 
 def extract_formula(image_url):
 
@@ -30,27 +29,19 @@ Schema:
     "equations":[]
 }
 """
-    
+
     response = client.chat.completions.create(
         model="Qwen/Qwen3-VL-8B-Instruct:novita",
         messages=[
             {
-                "role":"user",
-                "content":[
-                    {
-                        "type":"text",
-                        "text":prompt
-                    },
-                    {
-                        "type":"image_url",
-                        "image_url":{
-                            "url":image_url
-                        }
-                    }
-                ]
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": image_url}},
+                ],
             }
         ],
-        max_tokens=4096
+        max_tokens=4096,
     )
 
     return response.choices[0].message.content

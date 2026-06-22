@@ -5,9 +5,7 @@ import json
 
 load_dotenv()
 
-client = InferenceClient(
-    api_key=os.getenv("HF_TOKEN")
-)
+client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
 
 
 def parse_document(ocr_text):
@@ -32,13 +30,8 @@ OCR TEXT:
 
     response = client.chat.completions.create(
         model="Qwen/Qwen3-VL-8B-Instruct:novita",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
-        max_tokens=2048
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=2048,
     )
 
     result = response.choices[0].message.content
@@ -46,6 +39,4 @@ OCR TEXT:
     try:
         return json.loads(result)
     except:
-        return {
-            "raw_response": result
-        }
+        return {"raw_response": result}
