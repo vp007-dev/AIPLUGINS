@@ -3,12 +3,15 @@ from dotenv import load_dotenv
 import os
 import json
 
+from services.utils import get_inference_image_url
+
 load_dotenv()
 
 client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
 
 
 def describe_scene(image_path):
+    image_path = get_inference_image_url(image_path)
     prompt = """
 Analyze this image and provide a highly detailed, structured description of the scene.
 Include information about:

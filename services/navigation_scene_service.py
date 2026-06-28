@@ -3,12 +3,15 @@ from dotenv import load_dotenv
 import os
 import json
 
+from services.utils import get_inference_image_url
+
 load_dotenv()
 
 client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
 
 
 def analyze_navigation_scene(image_path: str, risk_level: str):
+    image_path = get_inference_image_url(image_path)
     """
     Generates a complete understanding of the surrounding environment
     and provides navigation guidance based on the image and risk level.

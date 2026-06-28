@@ -1,13 +1,35 @@
 import logging
 
+OCR_AVAILABLE = False
+ocr_model = None
+
 try:
     from paddleocr import PaddleOCR
-    import torch
+    import paddle
 
-    use_gpu = torch.cuda.is_available()
-    ocr_model = PaddleOCR(
-        use_angle_cls=True, lang="en", enable_mkldnn=not use_gpu, use_gpu=use_gpu
-    )
+    # Determine if CUDA is available in both Paddle and Torch
+    try:
+        import torch
+        use_gpu = torch.cuda.is_available() and paddle.is_compiled_with_cuda()
+    except ImportError:
+        use_gpu = paddle.is_compiled_with_cuda()
+
+    try:
+        # Try PaddleOCR 3.x initialization (uses device='gpu'/'cpu', and use_textline_orientation)
+        ocr_model = PaddleOCR(
+            use_textline_orientation=True, 
+            lang="en", 
+            enable_mkldnn=False, 
+            device="gpu" if use_gpu else "cpu"
+        )
+    except (TypeError, ValueError):
+        # Fall back to PaddleOCR 2.x initialization (uses use_gpu and use_angle_cls)
+        ocr_model = PaddleOCR(
+            use_angle_cls=True, 
+            lang="en", 
+            enable_mkldnn=False, 
+            use_gpu=use_gpu
+        )
     OCR_AVAILABLE = True
 except Exception as e:
     logging.warning(f"PaddleOCR not available: {e}")

@@ -1,31 +1,247 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Assistive Agent - Smart Mobility & Document Intelligence</title>
+    <meta name="description" content="State-of-the-art AI-powered mobility companion and document intelligence system for visually impaired and smart workspace environments.">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
 <body>
-    <video id="video" width="640" height="480" autoplay style="display:none;"></video>
-    <img id="output" width="640" height="480" />
-    <script>
-        const video = document.getElementById('video');
-        const output = document.getElementById('output');
-        const ws = new WebSocket('ws://localhost:8000/mobility/stream');
+    <div class="app-container">
+        <!-- Dashboard Header -->
+        <header>
+            <div class="brand">
+                <span class="brand-icon">👁️</span>
+                <div>
+                    <h1 class="brand-title" id="main-title">AIRAG</h1>
+                </div>
+            </div>
+            <div class="server-status" id="server-status-bar">
+                <span class="status-dot" id="server-dot"></span>
+                <span id="server-text">Offline</span>
+            </div>
+        </header>
 
-        navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
-            video.srcObject = stream;
-        });
+        <!-- Desktop Navigation Tabs -->
+        <nav class="nav-tabs" id="desktop-nav" aria-label="Desktop navigation">
+            <button class="nav-tab active" data-target="mobility-module" id="tab-mobility">
+                <span class="nav-icon">♿</span>
+                Smart Mobility
+            </button>
+            <button class="nav-tab" data-target="ocr-module" id="tab-ocr">
+                <span class="nav-icon">📄</span>
+                Doc Intelligence
+            </button>
+            <button class="nav-tab" data-target="scene-module" id="tab-scene">
+                <span class="nav-icon">🗺️</span>
+                Scene Describer
+            </button>
+        </nav>
 
-        ws.onopen = () => {
-            setInterval(() => {
-                const canvas = document.createElement('canvas');
-                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-                canvas.getContext('2d').drawImage(video, 0, 0);
-                ws.send(JSON.stringify({ frame: canvas.toDataURL('image/jpeg', 0.5) }));
-            }, 100); // 10 FPS
-        };
+        <!-- Main Content Area -->
+        <main>
+            <!-- 1. Smart Mobility & Navigation -->
+            <section class="module-view active" id="mobility-module" aria-label="Smart Mobility Module">
+                <div class="mobility-grid">
+                    <div class="glass-card" style="padding: 12px;">
+                        <!-- Viewfinder Canvas Display -->
+                        <div class="viewfinder-wrapper" id="viewfinder">
+                            <video id="camera-video" autoplay playsinline></video>
+                            <canvas id="camera-canvas"></canvas>
+                            
+                            <img id="annotated-display" class="annotated-display" 
+                                 src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%23444' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='3' width='20' height='14' rx='2' ry='2'></rect><line x1='8' y1='21' x2='16' y2='21'></line><line x1='12' y1='17' x2='12' y2='21'></line></svg>" 
+                                 alt="Annotated environment feed">
 
-        ws.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            output.src = data.annotated_frame;
-            console.log(data.navigation_guidance);
-        };
-    </script>
+                            <!-- Real-time Alert Banner -->
+                            <div class="alert-banner" id="alert-banner">
+                                <span class="alert-badge safe" id="alert-badge">OFFLINE</span>
+                                <span class="guidance-text" id="alert-guidance">Camera stream paused. Press start.</span>
+                            </div>
+
+                            <!-- Loader overlay -->
+                            <div class="loader-overlay" id="mobility-loader">
+                                <div class="spinner"></div>
+                                <p style="font-weight: 500;">Starting Video Pipelines...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card">
+                        <h2 class="card-title"><span class="nav-icon">🕹️</span> System Controls</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+                            Configure the camera feed and real-time audio voice guidance system.
+                        </p>
+                        
+                        <div class="control-panel">
+                            <button class="btn btn-primary" id="start-stream-btn" style="flex: 1.5;">
+                                <span class="nav-icon">▶</span> Start Stream
+                            </button>
+                            <button class="btn btn-circle" id="toggle-camera-btn" title="Toggle camera facing mode">
+                                <span class="nav-icon">🔄</span>
+                            </button>
+                            <button class="btn btn-circle" id="mute-audio-btn" title="Toggle audio TTS narration">
+                                <span class="nav-icon">🔊</span>
+                            </button>
+                        </div>
+
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+
+                        <h3 style="font-size: 15px; font-weight: 600; margin-bottom: 8px;">Narration Instructions</h3>
+                        <ul style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; padding-left: 16px;">
+                            <li>Uses YOLO11 for real-time tracking of obstructions, paths, and objects.</li>
+                            <li>Employs Segformer semantic road boundaries detection to warn if sidewalks or boundaries are close.</li>
+                            <li>Speech alerts announce risks: green (safe), yellow (caution), red (critical collision warning).</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Document OCR & Intelligence -->
+            <section class="module-view" id="ocr-module" aria-label="Document Intelligence Module">
+                <div class="ocr-grid">
+                    <div class="glass-card" style="position: relative;">
+                        <h2 class="card-title"><span class="nav-icon">📄</span> Document Workbench</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px;">
+                            Upload document images or PDF reports to process structured information using our AI parser.
+                        </p>
+
+                        <!-- Upload Zone -->
+                        <div class="upload-zone" id="upload-zone">
+                            <div class="upload-icon">📤</div>
+                            <p class="upload-text" id="upload-text-prompt">Drag & drop document or <span>browse files</span></p>
+                            <input type="file" id="file-input" accept="image/*,application/pdf">
+                        </div>
+
+                        <!-- Image Preview Area -->
+                        <div class="preview-container" id="preview-container">
+                            <img id="preview-image" class="preview-image" src="" alt="Document upload preview">
+                        </div>
+
+                        <!-- Endpoint Config -->
+                        <div style="margin-top: 15px;">
+                            <label for="ocr-endpoint" style="font-size: 13px; font-weight: 500; display: block; margin-bottom: 6px; color: var(--text-secondary);">Select Extraction Method</label>
+                            <div class="select-wrapper">
+                                <select id="ocr-endpoint">
+                                    <option value="/ocr/process">Smart Auto Process Route</option>
+                                    <option value="/ocr/classify">Document Classification & OCR</option>
+                                    <option value="/ocr/extract/entities">Entity Extraction (NER)</option>
+                                    <option value="/ocr/extract/table">Tabular Data & Rows</option>
+                                    <option value="/ocr/extract/form">Key-Value Form Fields</option>
+                                    <option value="/ocr/extract/workflow">Flowcharts & Workflow Maps</option>
+                                    <option value="/ocr/extract/formula">Mathematical Latex Formulas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Process Action -->
+                        <div class="ocr-actions" style="margin-top: 20px;">
+                            <button class="btn btn-primary" id="process-ocr-btn">
+                                <span class="nav-icon">⚙️</span> Run OCR Engine
+                            </button>
+                        </div>
+
+                        <!-- Loader overlay -->
+                        <div class="loader-overlay" id="ocr-loader">
+                            <div class="spinner"></div>
+                            <p style="font-weight: 500;">Reading Document...</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card" id="ocr-results-container" style="display: none;">
+                        <h2 class="card-title"><span class="nav-icon">📊</span> Analysis Output</h2>
+                        
+                        <!-- Output Sub Tabs -->
+                        <div class="result-tabs" role="tablist">
+                            <button class="result-tab active" data-pane="ocr-struct-pane" role="tab">Structured View</button>
+                            <button class="result-tab" data-pane="ocr-json-pane" role="tab">JSON Output</button>
+                        </div>
+
+                        <!-- Result Panes -->
+                        <div class="results-box active" id="ocr-results">
+                            <div class="result-pane active" id="ocr-struct-pane">
+                                <!-- Dynamically Rendered Content -->
+                            </div>
+                            <div class="result-pane" id="ocr-json-pane">
+                                <!-- Prettified raw JSON -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Scene Description -->
+            <section class="module-view" id="scene-module" aria-label="Scene Description Module">
+                <div class="scene-grid">
+                    <div class="glass-card" style="position: relative;">
+                        <h2 class="card-title"><span class="nav-icon">🗺️</span> Environment Analyzer</h2>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px;">
+                            Capture a snapshot of the surroundings to generate a complete visual and spatial explanation.
+                        </p>
+
+                        <!-- Upload Zone -->
+                        <div class="upload-zone" id="scene-upload-zone">
+                            <div class="upload-icon">📸</div>
+                            <p class="upload-text" id="scene-upload-text">Take snapshot or <span>select from gallery</span></p>
+                            <input type="file" id="scene-file-input" accept="image/*" capture="environment">
+                        </div>
+
+                        <!-- Preview Area -->
+                        <div class="preview-container" id="scene-preview-container">
+                            <img id="scene-preview-image" class="preview-image" src="" alt="Scene snapshot preview">
+                        </div>
+
+                        <div class="ocr-actions" style="margin-top: 20px;">
+                            <button class="btn btn-primary" id="describe-scene-btn">
+                                <span class="nav-icon">🧠</span> Generate Narrative
+                            </button>
+                        </div>
+
+                        <!-- Loader overlay -->
+                        <div class="loader-overlay" id="scene-loader">
+                            <div class="spinner"></div>
+                            <p style="font-weight: 500;">Synthesizing Scene Semantics...</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card" id="scene-result-box" style="display: none;">
+                        <h2 class="card-title">
+                            <span class="nav-icon">🔊</span> Scene Description
+                            <button class="btn" id="speak-scene-btn" style="padding: 4px 10px; border-radius: 8px; font-size: 11px; margin-left: auto;">
+                                🔈 Read Aloud
+                            </button>
+                        </h2>
+                        
+                        <div class="scene-text" id="scene-text-output">
+                            <!-- Scene narrative output -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Mobile Bottom Tab Navigation -->
+        <nav class="mobile-nav-bar" id="mobile-nav" aria-label="Mobile Navigation Bar">
+            <button class="mobile-nav-item active" data-target="mobility-module" id="mobile-tab-mobility">
+                <span class="mobile-nav-icon">♿</span>
+                Mobility
+            </button>
+            <button class="mobile-nav-item" data-target="ocr-module" id="mobile-tab-ocr">
+                <span class="mobile-nav-icon">📄</span>
+                OCR Docs
+            </button>
+            <button class="mobile-nav-item" data-target="scene-module" id="mobile-tab-scene">
+                <span class="mobile-nav-icon">🗺️</span>
+                Scene Description
+            </button>
+        </nav>
+    </div>
+
+    <!-- Application Script -->
+    <script src="/static/app.js"></script>
 </body>
+
 </html>

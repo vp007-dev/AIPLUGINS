@@ -10,6 +10,7 @@ from services.object_detection_service import detect_objects
 from services.distance_service import estimate_distance_and_risk
 from services.environment_ocr_service import extract_environment_text
 from services.navigation_scene_service import analyze_navigation_scene
+from services.road_detection_service import detect_road_boundaries, assess_pavement_risk
 
 
 async def process_live_stream(websocket: WebSocket):
@@ -85,9 +86,22 @@ async def process_live_stream(websocket: WebSocket):
             current_distances, current_risk_level, fast_nav_guidance = (
                 estimate_distance_and_risk(detections, "", frame_width=frame.shape[1])
             )
+            
+            boundaries = detect_road_boundaries(frame)
+            pave_guidance, pave_risk = assess_pavement_risk(boundaries)
+            
+            overlay = boundaries.get("overlay")
+            if overlay is not None:
+                cv2.addWeighted(overlay, 0.4, frame, 1.0, 0, frame)
+                
+            if pave_risk == "critical" or (pave_risk == "warning" and current_risk_level == "safe"):
+                current_risk_level = pave_risk
+                
+            combined_guidance = f"{fast_nav_guidance} | {pave_guidance}"
+
             last_distances = current_distances
             last_risk_level = current_risk_level
-            last_nav_guidance = fast_nav_guidance
+            last_nav_guidance = combined_guidance
 
             current_time = time.time()
             if current_time - last_slow_process_time > SLOW_PROCESS_INTERVAL:
@@ -233,9 +247,22 @@ async def stream_local_video(video_path: str):
             current_distances, current_risk_level, fast_nav_guidance = (
                 estimate_distance_and_risk(detections, "", frame_width=frame.shape[1])
             )
+            
+            boundaries = detect_road_boundaries(frame)
+            pave_guidance, pave_risk = assess_pavement_risk(boundaries)
+            
+            overlay = boundaries.get("overlay")
+            if overlay is not None:
+                cv2.addWeighted(overlay, 0.4, frame, 1.0, 0, frame)
+                
+            if pave_risk == "critical" or (pave_risk == "warning" and current_risk_level == "safe"):
+                current_risk_level = pave_risk
+                
+            combined_guidance = f"{fast_nav_guidance} | {pave_guidance}"
+
             last_distances = current_distances
             last_risk_level = current_risk_level
-            last_nav_guidance = fast_nav_guidance
+            last_nav_guidance = combined_guidance
 
         current_time = time.time()
         if current_time - last_slow_process_time > SLOW_PROCESS_INTERVAL:

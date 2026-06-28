@@ -3,13 +3,14 @@ from services.tracking_service import track_objects
 from services.distance_service import estimate_distance_and_risk
 from services.environment_ocr_service import extract_environment_text
 from services.navigation_scene_service import analyze_navigation_scene
+from services.road_detection_service import detect_road_boundaries, assess_pavement_risk
 import cv2
 import os
 import requests
 import numpy as np
 
 
-def annotate_image(image_path: str, tracked_objects: list, distances: list):
+def annotate_image(image_path: str, tracked_objects: list, distances: list, boundaries: dict = None):
     """
     Draws bounding boxes, labels, and distances on the image.
     Saves the image to the 'uploads' directory and returns the path.
@@ -24,6 +25,11 @@ def annotate_image(image_path: str, tracked_objects: list, distances: list):
 
         if img is None:
             return None
+
+        if boundaries:
+            overlay = boundaries.get("overlay")
+            if overlay is not None:
+                cv2.addWeighted(overlay, 0.4, img, 1.0, 0, img)
 
         for idx, obj in enumerate(tracked_objects):
             bbox = obj.get("bbox")
@@ -79,15 +85,23 @@ def process_mobility_frame(image_path: str):
         if "bbox" in detections[i]:
             tracked_objects[i]["bbox"] = detections[i]["bbox"]
 
-    distances, risk_level = estimate_distance_and_risk(detections, image_path)
+    distances, risk_level, fast_nav_guidance = estimate_distance_and_risk(detections, image_path)
+    
+    boundaries = detect_road_boundaries(image_path)
+    pave_guidance, pave_risk = assess_pavement_risk(boundaries)
+
+    if pave_risk == "critical" or (pave_risk == "warning" and risk_level == "safe"):
+        risk_level = pave_risk
 
     signboards, texts = extract_environment_text(image_path)
 
     scene_description, navigation_guidance = analyze_navigation_scene(
         image_path, risk_level
     )
+    
+    combined_nav_guidance = f"{fast_nav_guidance} | {navigation_guidance} | {pave_guidance}"
 
-    annotated_image_path = annotate_image(image_path, tracked_objects, distances)
+    annotated_image_path = annotate_image(image_path, tracked_objects, distances, boundaries)
 
     return {
         "annotated_image_url": annotated_image_path,
@@ -96,6 +110,6 @@ def process_mobility_frame(image_path: str):
         "signboards": signboards,
         "text": texts,
         "scene_description": scene_description,
-        "navigation_guidance": navigation_guidance,
+        "navigation_guidance": combined_nav_guidance,
         "risk_level": risk_level,
     }

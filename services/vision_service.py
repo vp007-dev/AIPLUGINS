@@ -2,12 +2,16 @@ from huggingface_hub import InferenceClient
 from dotenv import load_dotenv
 import os
 
+from services.utils import get_inference_image_url
+
 load_dotenv()
 
 client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
 
 
 def extract_text(image_path):
+    image_path = get_inference_image_url(image_path)
+
     prompt = """
 Extract all text from this document.
 Preserve Tables.

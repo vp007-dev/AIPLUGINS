@@ -3,12 +3,16 @@ from dotenv import load_dotenv
 import os
 import json
 
+from services.utils import get_inference_image_url
+
 load_dotenv()
 
 client = InferenceClient(api_key=os.getenv("HF_TOKEN"))
 
 
 def classify_document(image_url):
+    image_url = get_inference_image_url(image_url)
+
 
     prompt = """
 Analyze this document.
